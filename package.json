@@ -1,0 +1,9 @@
+{
+  "name": "qr-kod-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "En enkel QR-kod generator som kor lokalt",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

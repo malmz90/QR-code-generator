@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR-kod Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .quick-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 200px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        #qrcode canvas, #qrcode img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .download-btn {
+            width: 100%;
+            padding: 12px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            transition: background 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #45a049;
+        }
+
+        .info {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+
+        .size-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .size-control input[type="range"] {
+            flex: 1;
+        }
+
+        .size-value {
+            min-width: 60px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 QR-kod Generator</h1>
+
+        <div class="input-group">
+            <label>Typ av innehåll:</label>
+            <select id="contentType">
+                <option value="text">Text</option>
+                <option value="url">Webbadress (URL)</option>
+                <option value="email">E-post</option>
+                <option value="phone">Telefonnummer</option>
+                <option value="sms">SMS</option>
+                <option value="wifi">WiFi</option>
+            </select>
+        </div>
+
+        <div class="quick-options" id="quickOptions" style="display: none;">
+            <button class="quick-btn" onclick="setQuickText('https://')">https://</button>
+            <button class="quick-btn" onclick="setQuickText('mailto:')">mailto:</button>
+            <button class="quick-btn" onclick="setQuickText('tel:')">tel:</button>
+        </div>
+
+        <div class="input-group">
+            <label id="inputLabel">Innehåll:</label>
+            <textarea id="textInput" placeholder="Skriv text, URL, telefonnummer eller annan data här..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>QR-kodstorlek:</label>
+            <div class="size-control">
+                <input type="range" id="sizeSlider" min="128" max="512" value="256" step="32">
+                <span class="size-value" id="sizeValue">256px</span>
+            </div>
+        </div>
+
+        <button class="generate-btn" onclick="generateQR()">Generera QR-kod</button>
+
+        <div id="qrcode"></div>
+
+        <button class="download-btn" id="downloadBtn" onclick="downloadQR()">Ladda ner QR-kod</button>
+
+        <div class="info">
+            Scanna QR-koden med din smartphones kamera för att läsa innehållet
+        </div>
+    </div>
+
+    <script>
+        let qrCodeInstance = null;
+
+        const contentType = document.getElementById('contentType');
+        const textInput = document.getElementById('textInput');
+        const inputLabel = document.getElementById('inputLabel');
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeValue = document.getElementById('sizeValue');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const quickOptions = document.getElementById('quickOptions');
+
+        sizeSlider.addEventListener('input', (e) => {
+            sizeValue.textContent = e.target.value + 'px';
+        });
+
+        contentType.addEventListener('change', (e) => {
+            const type = e.target.value;
+
+            quickOptions.style.display = ['url', 'email', 'phone'].includes(type) ? 'flex' : 'none';
+
+            switch (type) {
+                case 'url':
+                    textInput.placeholder = 'https://exempel.se';
+                    inputLabel.textContent = 'Webbadress:';
+                    break;
+                case 'email':
+                    textInput.placeholder = 'namn@exempel.se';
+                    inputLabel.textContent = 'E-postadress:';
+                    break;
+                case 'phone':
+                    textInput.placeholder = '+46701234567';
+                    inputLabel.textContent = 'Telefonnummer:';
+                    break;
+                case 'sms':
+                    textInput.placeholder = '+46701234567';
+                    inputLabel.textContent = 'Telefonnummer för SMS:';
+                    break;
+                case 'wifi':
+                    textInput.placeholder = 'WIFI:T:WPA;S:NätverksNamn;P:Lösenord;;';
+                    inputLabel.textContent = 'WiFi-information:';
+                    break;
+                default:
+                    textInput.placeholder = 'Skriv din text här...';
+                    inputLabel.textContent = 'Innehåll:';
+            }
+        });
+
+        function setQuickText(text) {
+            textInput.value = text;
+            textInput.focus();
+        }
+
+        function formatContent(content, type) {
+            switch (type) {
+                case 'email':
+                    return content.includes('mailto:') ? content : 'mailto:' + content;
+                case 'phone':
+                    return content.includes('tel:') ? content : 'tel:' + content;
+                case 'sms':
+                    return content.includes('sms:') ? content : 'sms:' + content;
+                default:
+                    return content;
+            }
+        }
+
+        function generateQR() {
+            const content = textInput.value.trim();
+            const type = contentType.value;
+            const size = parseInt(sizeSlider.value, 10);
+
+            if (!content) {
+                alert('Vänligen ange något innehåll för QR-koden!');
+                return;
+            }
+
+            const formattedContent = formatContent(content, type);
+            const qrcodeDiv = document.getElementById('qrcode');
+            qrcodeDiv.innerHTML = '';
+
+            qrCodeInstance = new QRCode(qrcodeDiv, {
+                text: formattedContent,
+                width: size,
+                height: size,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            downloadBtn.style.display = 'block';
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.download = 'qr-kod.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            } else {
+                alert('Generera en QR-kod först!');
+            }
+        }
+
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                generateQR();
+            }
+        });
+    </script>
+</body>
+</html>
